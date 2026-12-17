@@ -1,0 +1,22 @@
+@font-face {font-family:Display;src:url('../src/auth/fonts/playfair-display-latin-500-normal.woff2')}
+* {box-sizing:border-box}
+body {background:#0d1013;color:#eff4f1;font:16px/1.55 system-ui,sans-serif;color-scheme:dark;margin:0}
+main {max-width:1120px;margin:auto;padding:2rem 4vw}
+header {display:flex;justify-content:space-between;gap:1rem;align-items:center;font:1.5rem Display,serif;border-bottom:1px solid #394149;padding-bottom:1rem}
+header span,.refs {font: .83rem/1.8 monospace;color:#edce98;overflow-wrap:anywhere}
+h1 {font:clamp(2rem,5vw,3.6rem) Display,serif;letter-spacing:-.04em;margin:2rem 0 .4rem}
+h2 {margin:0;font-size:1.26rem}
+p {color:#bfcbce;max-width:68ch}
+.panels {display:grid;grid-template-columns:1fr 1.2fr;gap:1rem;margin-top:2rem;align-items:start}
+form,section {background:#151a1e;border:1px solid #303639;border-radius:1rem;padding:clamp(1rem,3vw,2rem);min-width:0}
+fieldset {padding:0;margin:0;display:grid;gap:1rem;border:0;min-width:0}
+input,select,button {display:block;width:100%;background:#0d1013;color:inherit;border:1px solid #546169;padding:.8rem;border-radius:.5rem;font:inherit;margin-top:.4rem}
+button {background:#edce98;color:#101418;font-weight:600}
+label {font-size:.9rem;min-width:0}
+button,summary {cursor:pointer}
+.refs {margin-top:1rem}
+.line,dl {display:grid;grid-template-columns:1fr auto;gap:.65rem;border-top:1px solid #394149;padding-top:.7rem}
+dd {margin:0}
+section {overflow-wrap:anywhere}
+[role=alert] {color:#ffb3aa}
+@media(max-width:880px){.panels {grid-template-columns:1fr} header span{text-align:right} dl{display:block}}

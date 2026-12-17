@@ -1,0 +1,30 @@
+.ct-shell a { color: #d5bb90; }
+.ct-shell form, .ct-shell fieldset, .ct-stack { display: grid; gap: .8rem; }
+.ct-shell fieldset { border: 1px solid #3a3f46; border-radius: .5rem; padding: 1rem; min-width: 0; }
+.ct-shell form { max-width: 50rem; grid-template-columns: minmax(0, 1fr); }
+.ct-shell h2 { margin-block: 1.3rem .6rem; font-size: 1.35rem; letter-spacing: normal; line-height: 1.25; }
+.ct-shell label { display: grid; gap: .35rem; }
+.ct-shell label:has(input[type=checkbox]) { display: flex; align-items: center; }
+.ct-shell input, .ct-shell select, .ct-shell button, .workspace-top select {
+  background: #1b1e24; color: #ece8df; border: 1px solid #737982; border-radius: .35rem;
+  padding: .55rem .7rem; font: inherit; max-width: 100%;
+}
+.ct-shell button { min-height: 2.75rem; width: fit-content; }
+.ct-shell button:disabled { opacity: .65; }
+.ct-shell :is(button,input,select):focus-visible { outline: 2px solid #d5bb90; outline-offset: 2px; }
+.ct-shell section { margin-block: 1.75rem; }
+.ct-actions { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; }
+.ct-records { padding-left: 1.3rem; }
+.ct-records li { margin-block: .65rem; }
+.ct-shell pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ct-shell img { display: block; max-width: 100%; height: auto; }
+.ct-shell .ct-protected-pages fieldset { margin-block: 1rem; }
+.ct-shell .ct-protected-pages:fullscreen { background: #181b20; overflow: auto; padding: 1rem; }
+.ct-shell .ct-page-window { overflow: auto; }
+.ct-shell .ct-page-window:focus-visible { outline: 2px solid #d5bb90; outline-offset: 2px; }
+.ct-shell .ct-page-window[data-window-size='reading'] { max-block-size: min(45vh, 32rem); }
+.ct-shell .ct-page-window[data-window-size='narrow'] { max-block-size: min(27vh, 19rem); }
+.ct-shell .ct-page-window[data-actual-size='true'] img { max-width: none; }
+.ct-shell .ct-review { display: grid; gap: .75rem; min-width: 0; margin-block: .5rem 0; }
+.ct-shell .ct-review h2, .ct-shell .ct-review pre { margin: 0; }
+.ct-shell .ct-review pre { max-width: 100%; line-height: 1.45; }

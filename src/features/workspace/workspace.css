@@ -1,0 +1,112 @@
+.workspace {
+  background: #101216;
+  color: #e8e5de;
+  min-height: 100svh;
+  overflow-wrap: anywhere;
+}
+
+.workspace-top,
+.workspace-content {
+  margin-inline: auto;
+  max-width: 78rem;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+}
+
+.workspace-top {
+  min-height: 4.5rem;
+  border-bottom: 1px solid #383c42;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.workspace-brand,
+.workspace-heading h1 {
+  font-family: 'Wave Playfair', Georgia, serif;
+}
+
+.workspace-brand {
+  font-size: 1.4rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.workspace-content {
+  padding-block: clamp(2.25rem, 6vw, 5.25rem);
+}
+
+.workspace-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.workspace-heading h1 {
+  font-size: clamp(2.15rem, 5vw, 4rem);
+  font-weight: 500;
+  margin: .2em 0;
+}
+
+.workspace-heading p,
+.workspace-card p,
+.workspace-heading dt {
+  color: #b9bec4;
+}
+
+.workspace-heading .workspace-role,
+.workspace-card a {
+  color: #d5bb90;
+}
+
+.workspace-heading dl {
+  margin: 0;
+  border-left: 1px solid #658687;
+  padding-left: 1rem;
+}
+
+.workspace-heading dd {
+  margin: .25rem 0 0;
+}
+
+.workspace-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.workspace-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #3a3f46;
+  border-radius: .6rem;
+  padding: 1.4rem;
+  background: #191c22;
+}
+
+.workspace-card h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.workspace-card p {
+  line-height: 1.55;
+  margin-block: .75rem 1rem;
+}
+
+.workspace-card a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.workspace a:focus-visible {
+  outline: 2px solid #d5bb90;
+  outline-offset: 4px;
+}

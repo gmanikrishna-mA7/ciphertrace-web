@@ -1,0 +1,40 @@
+{
+  "name": "ciphertrace-web",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "tunnel": "cloudflared tunnel --url http://127.0.0.1:5173 --http-host-header localhost:5173",
+    "dev:test": "VITE_APP_PROFILE=test VITE_TEST_MOCKS=true vite --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "build:auditor": "vite build auditor --outDir dist --emptyOutDir",
+    "build:live": "VITE_APP_PROFILE=live VITE_TEST_MOCKS=false tsc --noEmit && VITE_APP_PROFILE=live VITE_TEST_MOCKS=false vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && npm run test:h1",
+    "test:e2e": "playwright test",
+    "test:h1": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:browser": "node tests/device-key-browser.mjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.5.3",
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@types/three": "^0.175.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.3"
+  }
+}
