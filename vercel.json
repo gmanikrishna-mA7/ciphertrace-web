@@ -1,0 +1,42 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build:live",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://conventions-surveys-options-settled.trycloudflare.com/api/v1/:path*"
+    },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/invite", "destination": "/index.html" },
+    { "source": "/invite/verify", "destination": "/index.html" },
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/workspace", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/profile", "destination": "/index.html" },
+    { "source": "/help", "destination": "/index.html" },
+    { "source": "/device-keys", "destination": "/index.html" },
+    { "source": "/investigate", "destination": "/index.html" },
+    { "source": "/investigate/:path*", "destination": "/index.html" },
+    { "source": "/owner/:path*", "destination": "/index.html" },
+    { "source": "/recipient/:path*", "destination": "/index.html" },
+    { "source": "/sessions/:path*", "destination": "/index.html" },
+    { "source": "/admin/:path*", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/api/v1/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
+    }
+  ]
+}
