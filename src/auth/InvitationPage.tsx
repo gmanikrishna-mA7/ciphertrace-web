@@ -14,14 +14,14 @@ export function InvitationPage({ gateway }: { gateway?: LoginGateway }) {
           <p className="wave-instruction">New here? Ask your organisation administrator for an invitation. You cannot register with an email alone.</p>
           {!gateway && <p className="sv-notice" role="status">Setup requires your organisation’s secure HTTPS link. This preview cannot accept passwords or codes.</p>}
           <div className="invite-return">
-            <h3>Invited to join?</h3>
-            <p>Have your invitation ID, identity code and separate redemption code ready. You’ll create your password and register this browser.</p>
+            <h3>Join an organization</h3>
+            <p>For new members who have received an authorized invitation. Your administrator provides the ID. Wait for separate codes from the identity operator and the approving authority.</p>
             {gateway && <Link className="sv-submit" to="/invite/verify">I have invitation codes</Link>}
           </div>
           <div className="invite-return">
-            <h3>Already given a password?</h3>
-            <p>Use this option only if your administrator asked you to register an authenticator for an existing account.</p>
-            {gateway && <Link className="sv-link" to="/invite" state={{enrol:true}}>Set up my authenticator</Link>}
+            <h3>Set up my authenticator</h3>
+            <p>For existing authorized accounts that need to register their passkey or authentication device. Only existing Owners can use direct setup. Other roles should use their invitation or contact their identity operator for recovery.</p>
+            {gateway && <Link className="sv-link" to="/invite" state={{enrol:true}}>Continue as an Owner</Link>}
           </div>
           <Link className="sv-link" to="/login">Back to sign in</Link>
         </article>}

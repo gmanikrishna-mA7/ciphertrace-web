@@ -1,3 +1,4 @@
+import { usePrivateForm } from './usePrivateForm';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
@@ -36,6 +37,7 @@ function failure(error: unknown, mfa: boolean) {
 }
 
 export function LoginForm({ gateway, enrolment = false }: { gateway?: LoginGateway; enrolment?: boolean }) {
+  const form = usePrivateForm();
   const navigate = useNavigate();
   const location = useLocation();
   const [registered, setRegistered] = useState(false);
@@ -84,11 +86,12 @@ export function LoginForm({ gateway, enrolment = false }: { gateway?: LoginGatew
           email.value.trim(),
           password.value,
           controller.signal,
+          enrolment,
         );
-        password.value = '';
-        setLength(0);
         setVisible(false);
         const id = await pending;
+        password.value = '';
+        setLength(0);
         if (!controller.signal.aborted) {
           changed.current = true;
           setFlow(id);
@@ -96,11 +99,18 @@ export function LoginForm({ gateway, enrolment = false }: { gateway?: LoginGatew
       }
     } catch (err) {
       if (!controller.signal.aborted) {
+        if (!flow && !(err instanceof TypeError || (err instanceof ApiError && err.status >= 500))) {
+          const input = form.current?.querySelector<HTMLInputElement>('input[name=password]');
+          if (input) input.value = '';
+          setLength(0);
+        }
         if (err instanceof ApiError && [401, 410].includes(err.status))
           setFlow(undefined);
         setError(enrolment && flow && err instanceof ApiError && err.status === 403
-          ? 'Enrolment requires current operator approval. Contact your administrator and retry.'
-          : failure(err, Boolean(flow)));
+          ? 'Enrolment requires current operator approval. Contact your identity operator and retry.'
+          : enrolment && !flow && err instanceof ApiError && [401,403].includes(err.status)
+            ? 'Direct setup could not be authorized. Check your credentials or contact your identity operator for recovery.'
+            : failure(err, Boolean(flow)));
       }
     } finally {
       if (active.current === controller) {
@@ -113,7 +123,7 @@ export function LoginForm({ gateway, enrolment = false }: { gateway?: LoginGatew
     <p role="status">Sign in with your password and new authenticator to open your workspace.</p>
     <Link className="sv-submit" to="/login">Sign in</Link></article>;
   return (
-    <form className="sv-form" onSubmit={submit} aria-labelledby="sv-form-title">
+    <form ref={form} className="sv-form" onSubmit={submit} aria-labelledby="sv-form-title">
       <h2 id="sv-form-title" tabIndex={-1} ref={title}>
         {enrolment ? (flow ? 'Register your authenticator' : 'Account setup') : (flow ? 'Verify your identity' : 'Welcome back')}
       </h2>
@@ -123,12 +133,12 @@ export function LoginForm({ gateway, enrolment = false }: { gateway?: LoginGatew
       </p>}
       {gateway && !flow && (
         <p className="wave-instruction">
-          {enrolment ? 'For accounts provisioned by your organisation. Enter your existing credentials to start authenticator enrolment.' : 'Enter your work email and password. Next, confirm with your registered authenticator.'}
+          {enrolment ? 'Existing Owners only. Enter your work email and current password. Independent approval is required before you add a passkey.' : 'Enter your work email and password. Next, confirm with your registered authenticator.'}
         </p>
       )}
       {flow ? (
         <p className="sv-help">
-          {enrolment ? 'Ask your administrator to approve this enrolment, then register your authenticator.' :
+          {enrolment ? <>Give your identity operator this enrolment reference for independent approval within five minutes. <code>{flow}</code> Then register your authenticator.</> :
             'Use your registered authenticator. Your device may ask for a PIN or biometric verification.'}
         </p>
       ) : (

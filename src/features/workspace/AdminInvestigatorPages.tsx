@@ -12,59 +12,112 @@ export function AdminPage() {
   const membership = useActiveMembership();
   const base = '/organizations/' + membership.organization_id;
   const action = useAction();
-  const [created, setCreated] = useState('');
+  const [created, setCreated] = useState<ReturnType<typeof invitation>>();
   return <Frame title="Organisation invitations">
     <div className="work-grid"><div>
-    <p>Submit an invitation request for governance. The returned pending status does not activate a membership.</p>
+    <p>{membership.organization_name} · Send the ID to your identity operator for independent verification. No email or code is sent automatically.</p>
     <form onSubmit={event => {
       event.preventDefault();
       const form = event.currentTarget;
       const data = new FormData(form);
       void action.run(async signal => {
-        setCreated('');
+        setCreated(undefined);
         const result = await post(base + '/members/invite', {
+          full_name: String(data.get('name')).trim() || undefined,
+          expiry_hours: number(Number(data.get('hours')),1,24),
           email: string(String(data.get('email')).trim()), role: choice(data.get('role'), roles.filter(role => role !== 'admin')),
           clearance: number(Number(data.get('clearance')), 0, membership.clearance),
         }, signal);
-        if (result.status !== 'PENDING') invalid();
+
         signal.throwIfAborted();
-        setCreated(string(result.invitation_id, uuid));
+        setCreated(invitation({...result,email:String(data.get('email')).trim(),role:data.get('role'),clearance:Number(data.get('clearance'))}));
         form.reset();
       });
     }}>
-      <label>Email address<input type="email" name="email" disabled={action.busy} maxLength={320} required /></label>
+      <label>Full name (optional)<input name="name" disabled={action.busy} maxLength={160}/></label>
+      <label>Email address<input type="email" name="email" disabled={action.busy} maxLength={254} required /></label>
       <label>Role<select name="role" disabled={action.busy} defaultValue="recipient">{roles.filter(role => role !== 'admin').map(role => <option value={role} key={role}>{role}</option>)}</select></label>
       <label>Clearance<select name="clearance" disabled={action.busy}>{['Public', 'Internal', 'Confidential', 'Restricted'].slice(0, membership.clearance + 1).map((label, clearance) =>
         <option key={label} value={clearance}>{label}</option>)}</select></label>
+      <label>Expiry in hours<input type="number" name="hours" min={1} max={24} defaultValue={24} disabled={action.busy} required/></label>
       <button disabled={action.busy}>{action.busy ? 'Submitting…' : 'Request invitation'}</button>
     </form>
     {action.error && <p role="alert">{action.error} Refresh invitation status before retrying an uncertain submission.</p>}
-    {created && <p role="status">Invitation {created} is pending.</p>}
-    </div><div><section><h2>Invitations from this membership</h2><Paged key={created} path={base + '/invitations'} decode={value => {
-      const item = record(value);
-      return { id: string(item.invitation_id, uuid), email: string(item.email), role: choice(item.role, roles),
-        clearance: number(item.clearance, 0, 3), status: string(item.status) };
-    }} empty="No invitations from this membership." render={item => <li key={item.id}>
-      <strong>{item.email}</strong><p>{item.role} · {['Public','Internal','Confidential','Restricted'][item.clearance]} · {item.status}</p>
-      <InvitationProgress path={base + '/invitations/' + item.id + '/status'} id={item.id}/>
-    </li>} /></section>
+    {created && <InvitationProgress key={created.id} base={base} item={created}/>}
+    </div><div><section><h2>Invitations from this membership</h2>
+    <Paged key={created?.id} path={base + '/invitations'} decode={invitation}
+      include={item => item.id !== created?.id} empty={created ? 'No other invitations on this page.' : 'No invitations from this membership.'}
+      render={item => <li key={item.id+item.status}><InvitationProgress base={base} item={item}/></li>}/>
+    </section>
     </div></div>
     <p>Organisation provisioning, membership changes and device approval are handled by authorised operators.</p>
   </Frame>;
 }
 
-function InvitationProgress({path, id}: {path: string; id: string}) {
+const progress = {
+  PENDING: 'Identity verification is pending. Ask the identity operator to verify the email. Approval, codes and activation are pending.',
+  IDENTITY_VERIFIED: 'Identity verified. Ask governance to review the invitation. Redemption and activation are pending.',
+  APPROVED: 'Identity verified and approval recorded. Redemption code issued. Confirm independent delivery with both operators. Activation pending.',
+  REDEEMED: 'Identity verified, approved and redeemed. Passkey or signing setup pending.',
+  ENROLLED: 'Verified, approved and redeemed. Ask the activation operator to confirm membership and key binding.',
+  ACTIVATED: 'Verified, approved and redeemed. Account activated. Check the member directory for current access.',
+  EXPIRED: 'Expired. Submit a new invitation and repeat both independent checks.',
+  CANCELLED: 'Revoked. Both codes are invalid. A replacement requires a new request and fresh checks.',
+};
+
+function invitation(value: unknown) {
+  const item = record(value);
+  return { id: string(item.invitation_id, uuid), email: string(item.email), role: choice(item.role, roles),
+    name: item.full_name == null ? '' : string(item.full_name),
+    clearance: number(item.clearance, 0, 3), status: choice(item.status, Object.keys(progress) as (keyof typeof progress)[]),
+    created: item.created_at == null ? '' : date(item.created_at),
+    expires: item.expires_at == null ? '' : date(item.expires_at) };
+}
+
+function InvitationProgress({base,item}: {base: string; item: ReturnType<typeof invitation>}) {
   const action = useAction();
-  const [state, setState] = useState('');
-  return <div className="ct-actions">
-    <button disabled={action.busy} onClick={() => void action.run(async signal => {
-      setState('');
-      const res = await get(path, signal);
-      if (res.invitation_id !== id) invalid();
-      setState(choice(res.status, ['PENDING','IDENTITY_VERIFIED','APPROVED','REDEEMED','ENROLLED','CANCELLED','EXPIRED','ACTIVATED'] as const));
-    })}>{action.busy ? 'Checking…' : 'Check activation'}</button>
-    {state && <span role="status">{state.replaceAll('_',' ')}</span>}
-    {action.error && <span role="alert">{action.error}</span>}
+  const [latest,setLatest] = useState<typeof item>();
+  const [details,setDetails] = useState('');
+  const [notice,setNotice] = useState('');
+  const {id,status,expires} = latest ?? item;
+  function copy(value: string) {
+    setNotice('');
+    void action.run(async () => {
+      try { await navigator.clipboard.writeText(value); }
+      catch { throw new Error('Clipboard unavailable. Select and copy the invitation ID manually.'); }
+      setNotice('Copied. Send only through an approved channel.');
+    });
+  }
+  const closed = ['EXPIRED','CANCELLED','ACTIVATED'].includes(status);
+  return <div>
+    <strong>{item.name} {item.email}</strong>
+    <p>{item.role} · {['Public','Internal','Confidential','Restricted'][item.clearance]} · {id}</p>
+    <p>Created {item.created ? new Date(item.created).toLocaleString() : 'unknown'} · Expires {expires ? new Date(expires).toLocaleString() : 'unknown'}</p>
+    <p role="status"><span>{status}</span> · {progress[status]}</p>
+    {details && <p>{details}</p>}
+    <div className="ct-actions">
+      <button disabled={action.busy} onClick={()=>copy(id)}>Copy invitation ID</button>
+      {!closed && <button disabled={action.busy} onClick={()=>copy(location.origin+'/invite/verify#'+id)}>Copy invitation link</button>}
+      {!closed && <button disabled={action.busy} onClick={()=>copy('Invitation '+id+' — '+progress[status])}>Copy operator request</button>}
+      {['APPROVED','REDEEMED','ENROLLED'].includes(status) &&
+        <button disabled={action.busy} onClick={()=>copy('Please review cancellation of invitation '+id+'. Confirm signed revocation before replacement.')}>Copy revocation request</button>}
+      <button disabled={action.busy} onClick={() => void action.run(async signal => {
+        setNotice('');
+        setDetails('');
+        const res = await get(base+'/invitations/'+id+'/status', signal);
+        if (res.invitation_id !== id) invalid();
+        if (res.membership_status || res.device_status) {
+          const membership = res.membership_status == null ? 'unknown' : string(res.membership_status);
+          const key = res.device_status == null ? 'unknown' : string(res.device_status);
+          setDetails('Membership record · '+membership+' · Enrolled signing key · '+key);
+        }
+        setLatest({...item,status:choice(res.status,Object.keys(progress) as (keyof typeof progress)[]),
+          expires:res.expires_at == null ? item.expires : date(res.expires_at)});
+      })}>{action.busy ? 'Checking…' : 'Check activation'}</button>
+    </div>
+    {!closed && <p>Resend only the link. For lost codes or revocation, give governance this ID for cancellation or wait for expiry before replacing.</p>}
+    {notice && <span role="status">{notice}</span>}
+    {action.error && <span role="alert">{action.error} Ask the operator to check onboarding service access.</span>}
   </div>;
 }
 
@@ -108,7 +161,7 @@ export function CasePage() {
         form.set('artefact', file);
         signal.throwIfAborted();
         const result = await post(base + '/verify', form, signal);
-        if (result.status !== 'PENDING') invalid();
+
         signal.throwIfAborted();
         navigate('/investigate/' + caseId + '/reports/' + string(result.report_id, uuid));
       });

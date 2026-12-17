@@ -28,10 +28,11 @@ export function createLoginGateway(config: LoginConfiguration) {
       email: string,
       password: string,
       signal: AbortSignal,
+      enrolment = false,
     ): Promise<string> {
       checkBrowserSupport(config.origin);
       await config.bootstrap?.(signal);
-      const result = await post('/auth/login', { email, password }, signal);
+      const result = await post(enrolment ? '/auth/webauthn/register/begin' : '/auth/login', { email, password }, signal);
       if (
         result?.mfa_required !== true ||
         typeof result.flow_id !== 'string' ||

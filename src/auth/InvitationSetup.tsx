@@ -1,5 +1,6 @@
+import { usePrivateForm } from './usePrivateForm';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ApiError, createApiClient } from '../api/client';
 import { invalid, record, string, uuid } from '../api/workflows';
 import { b64url, canonical, checkedChallenge, encoded32, signChecked } from '../crypto/workflow-signing';
@@ -11,7 +12,7 @@ import { checkBrowserSupport } from './browser-support';
 import { createCredential } from './webauthn';
 
 const steps = [
-  ['Verify invitation', 'Use the identity operator’s code. Have your separate redemption code ready. Keep this tab open during setup.', 'Verify identity code'],
+  ['Verify invitation', 'Wait for both codes. Enter the identity operator’s code first. Keep this tab open. For missing or expired codes, ask your administrator to check the invitation ID.', 'Verify identity code'],
   ['Redeem invitation', 'Enter the separate code from the approving authority. Your setup session lasts up to 15 minutes.', 'Redeem code'],
   ['Secure your account', 'Choose a password. Then follow the device prompt to register your authenticator.', 'Register authenticator'],
   ['Set up signing', 'Create a separate signing key in this browser profile. Keep this profile and its site data for future signed requests.', 'Create signing key'],
@@ -27,11 +28,14 @@ function accountId(encoded: string) {
 }
 
 export function InvitationSetup() {
+  const form = usePrivateForm();
+  const prefill = useLocation().hash.slice(1);
   const heading = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(0);
   const [feedback,setFeedback] = useState('');
   const csrf = useRef('');
   const account = useRef('');
+  const uncertain = useRef(false);
   const action = useAction();
   const [title,help,button] = steps[step];
   const secure = location.protocol === 'https:' && window.isSecureContext;
@@ -56,23 +60,44 @@ export function InvitationSetup() {
       signal.throwIfAborted();
       return result;
     }
+    // Resolve a lost response using the cookie and in-memory ceremony CSRF.
+    async function confirm(path: string, body: object, expected: string, committed: string) {
+      try {
+        if ((await send(path, body)).status !== expected) invalid();
+      } catch (error) {
+        if (!(error instanceof TypeError || error instanceof SyntaxError ||
+              (error instanceof ApiError && error.status >= 500))) throw error;
+        uncertain.current = true;
+        const status = await send('status');
+        uncertain.current = false;
+        if (status.status !== committed || (path === 'webauthn/verify' && status.mfa_enrolled !== true)) throw error;
+      }
+    }
+    if (uncertain.current) {
+      const status = await send('status');
+      uncertain.current = false;
+      if ((step === 1 && status.status === 'REDEEMED') ||
+          (step === 2 && status.status === 'REDEEMED' && status.mfa_enrolled === true) ||
+          (step === 3 && status.status === 'ENROLLED')) {
+        setStep(step + 1);
+        return;
+      }
+    }
     if (step === 0) {
       const res = await send('session',{invitation_id:string(data.get('invitation'),uuid),
         ceremony_credential:string(data.get('code'),encoded32)});
       if (res.status !== 'IDENTITY_VERIFIED') invalid();
       csrf.current = string(res.csrf_token,encoded32);
     } else if (step === 1) {
-      const res = await send('redeem',{redemption_credential:string(data.get('code'),encoded32)});
-      if (res.status !== 'REDEEMED') invalid();
+      await confirm('redeem',{redemption_credential:string(data.get('code'),encoded32)},'REDEEMED','REDEEMED');
     } else if (step === 2) {
       const password = string(data.get('password'));
-      if (password !== data.get('repeat')) throw new Error('Passwords differ. Enter the same password twice.');
       const options = record((await send('webauthn/options',{password})).publicKey);
       const user = accountId(string(record(options.user).id,/^[\w-]{22}$/));
       const credential = await createCredential(options as unknown as PublicKeyCredentialCreationOptionsJSON,
         location.origin, location.hostname, signal);
-      if ((await send('webauthn/verify',{credential})).status !== 'MFA_ENROLLED') invalid();
       account.current = user;
+      await confirm('webauthn/verify',{credential},'MFA_ENROLLED','REDEEMED');
     } else if (step === 3) {
       const pair = await generateDeviceKey();
       const public_key = b64url(await exportPublicKey(pair.publicKey));
@@ -83,7 +108,7 @@ export function InvitationSetup() {
       const envelope = await signChecked(checked,pair.privateKey);
       signal.throwIfAborted();
       await storeDeviceKey({userId:account.current,keyId,deploymentId:string(raw.deployment_id,uuid)},pair);
-      if ((await send('key/verify',envelope)).status !== 'ENROLLED_PENDING_ACTIVATION') invalid();
+      await confirm('key/verify',envelope,'ENROLLED_PENDING_ACTIVATION','ENROLLED');
     } else if (step === 4) {
       const res = await send('status');
       if (res.status === 'ENROLLED') {
@@ -93,26 +118,43 @@ export function InvitationSetup() {
       if (res.status !== 'ACTIVATED') invalid();
       csrf.current = '';
     }
+    form.current?.querySelectorAll<HTMLInputElement>('input[type=password]').forEach(input => { input.value = ''; });
     setStep(step + 1);
   }
 
   return <AuthLayout headline={<>Join your<br/><em>organisation.</em></>} description="Complete setup with the codes issued by your organisation.">
-    <form className="sv-form" autoComplete="off" onSubmit={e=>{
+    <form ref={form} className="sv-form" autoComplete="off" onSubmit={e=>{
       e.preventDefault();
       if (!secure || step === 5 || action.busy) return;
       const data = new FormData(e.currentTarget);
-      // Keep the invitation ID on retry, but never retain codes or passwords.
-      for (const field of e.currentTarget.querySelectorAll<HTMLInputElement>('input[type=password]')) field.value = '';
+      const code = e.currentTarget.querySelector<HTMLInputElement>('input[name=code]');
+      if (code) code.value = '';
       setFeedback('');
       void action.run(async signal=>{
+        if (step < 2 && !encoded32.test(String(data.get('code'))))
+          throw new Error('Enter the complete 43-character code exactly as issued.');
+        if (step === 2) {
+          const length = Array.from(String(data.get('password'))).length;
+          if (length < 12 || length > 128) throw new Error('Use 12 to 128 characters for your password.');
+          if (data.get('password') !== data.get('repeat')) throw new Error('Passwords differ. Enter the same password twice.');
+        }
         try { await advance(data,signal); }
         catch (error) {
           if (error instanceof ApiError) {
-            if ([401,403,404,410].includes(error.status)) throw new Error('Setup is unavailable or expired. Contact the identity operator before retrying.');
+            if (error.status === 404 || error.status >= 500)
+              throw new Error('Setup service unavailable. Keep this tab open and contact your operator if this continues.');
+            if ([401,403,410].includes(error.status)) {
+              if (step === 0) throw new Error('Check the invitation ID and identity code. After five failures wait five minutes. Ask your administrator to confirm approval, expiry and prior use.');
+              if (step === 1 && error.status === 403) throw new Error('Redemption declined. Check the separate approval code. After five failed attempts wait five minutes.');
+              form.current?.querySelectorAll<HTMLInputElement>('input[type=password]').forEach(input => { input.value = ''; });
+              throw new Error('Setup session or approval could not be verified. Ask the operator to check expiry and activation before requesting a replacement.');
+            }
             throw error;
           }
           if (error instanceof DOMException && error.name==='NotAllowedError') throw new Error('Authenticator setup was cancelled or timed out. Try again.');
-          if (data.has('password') && data.get('password') !== data.get('repeat')) throw new Error('Passwords differ. Enter the same password twice.');
+          if (error instanceof TypeError) throw new Error('Connection interrupted. Keep this tab open and retry. If a code was consumed, ask your operator to check its status.');
+          if (error instanceof Error && error.message === 'Unexpected WebAuthn relying party')
+            throw new Error('The authenticator configuration does not match this site. Contact your operator.');
           throw new Error('Setup could not be confirmed. Check your browser support and contact the operator before restarting.');
         }
       });
@@ -121,14 +163,15 @@ export function InvitationSetup() {
       <h2 ref={heading} tabIndex={-1}>{title}</h2><p className="wave-instruction">{help}</p>
       {!secure ? <p role="alert" className="sv-error">Open the configured HTTPS site to continue.</p> :
         step===5 ? <Link to="/login" className="sv-submit">Sign in</Link> : <>
-          <fieldset key={step} disabled={action.busy}>
-            {step===0 && <><label htmlFor="invite">Invitation ID</label><input id="invite" name="invitation" required pattern={uuid.source.slice(1,-1)} /></>}
+          <fieldset key={step === 0 ? prefill : step} disabled={action.busy}>
+            {step===0 && <><label htmlFor="invite">Invitation ID</label><input id="invite" name="invitation" defaultValue={uuid.test(prefill) ? prefill : ''} required pattern={uuid.source.slice(1,-1)} /></>}
             {step<2 && <><label htmlFor="code">{step===0?'Identity code':'Redemption code'}</label>
-              <input type="password" id="code" autoComplete="off" name="code" required minLength={43} maxLength={43}/></>}
-            {step===2 && <><label htmlFor="password">New password (12–128 characters)</label>
-              <input id="password" name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128}/>
+              <input type="password" id="code" autoComplete="off" name="code" required/></>}
+            {step===2 && <><label htmlFor="password">New password</label>
+              <input id="password" name="password" type="password" autoComplete="new-password" aria-describedby="password-policy" required/>
+              <p className="sv-help" id="password-policy">Use 12 to 128 characters.</p>
               <label htmlFor="repeat">Confirm password</label>
-              <input id="repeat" name="repeat" type="password" autoComplete="new-password" required minLength={12} maxLength={128}/></>}
+              <input id="repeat" name="repeat" type="password" autoComplete="new-password" required/></>}
           </fieldset>
           <button className="sv-submit" disabled={action.busy}>{action.busy?'Checking…':button}</button>
         </>}
