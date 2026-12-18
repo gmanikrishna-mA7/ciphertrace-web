@@ -20,8 +20,8 @@ export function InvitationPage({ gateway }: { gateway?: LoginGateway }) {
           </div>
           <div className="invite-return">
             <h3>Set up my authenticator</h3>
-            <p>For existing authorized accounts that need to register their passkey or authentication device. Only existing Owners can use direct setup. Other roles should use their invitation or contact their identity operator for recovery.</p>
-            {gateway && <Link className="sv-link" to="/invite" state={{enrol:true}}>Continue as an Owner</Link>}
+            <p>For existing authorized accounts (Owner, Administrator, Recipient, or Investigator) that need to register their passkey or authentication device.</p>
+            {gateway && <Link className="sv-link" to="/invite" state={{enrol:true}}>Set up passkey authenticator</Link>}
           </div>
           <Link className="sv-link" to="/login">Back to sign in</Link>
         </article>}

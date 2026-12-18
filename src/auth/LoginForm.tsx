@@ -133,7 +133,7 @@ export function LoginForm({ gateway, enrolment = false }: { gateway?: LoginGatew
       </p>}
       {gateway && !flow && (
         <p className="wave-instruction">
-          {enrolment ? 'Existing Owners only. Enter your work email and current password. Independent approval is required before you add a passkey.' : 'Enter your work email and password. Next, confirm with your registered authenticator.'}
+          {enrolment ? 'Enter your work email and current password. Independent operator approval is required before you add a passkey.' : 'Enter your work email and password. Next, confirm with your registered authenticator.'}
         </p>
       )}
       {flow ? (
