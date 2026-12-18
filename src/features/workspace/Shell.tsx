@@ -81,6 +81,7 @@ export function Shell({children}: {children: React.ReactNode}) {
           <NavLink to={view.path}><Icon name={membership.role as WorkspaceRole}/>{sections[membership.role as WorkspaceRole]}</NavLink>
           <NavLink aria-label="Open device keys" to="/device-keys"><Icon name="key"/>Device keys</NavLink>
           <NavLink to="/dashboard"><Icon name="chart"/>Dashboard</NavLink>
+          <NavLink to="/audit-logs"><Icon name="audit"/>Audit logs</NavLink>
           <NavLink to="/profile"><Icon name="person"/>Profile</NavLink>
           <NavLink to="/help"><Icon name="guide"/>Help</NavLink>
         </nav>
@@ -123,6 +124,7 @@ export function Shell({children}: {children: React.ReactNode}) {
 const sections = { owner: 'Library', admin: 'Invitations', investigator: 'Case files', recipient: 'Licences' };
 const paths = {
   chart: "M4 20h16M6 16v-4M12 16V4m6 12V8",
+  audit: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2 M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2 M9 12h6 M9 16h4",
   person: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0",
   settings: 'M4 6h4m4 0h8M4 12h9m4 0h3M4 18h2m4 0h10 M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   download: 'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5',

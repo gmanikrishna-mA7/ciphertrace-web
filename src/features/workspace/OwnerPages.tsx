@@ -71,13 +71,28 @@ export function UploadPage() {
   const owner = useActiveMembership();
   const form = useRef<HTMLFormElement>(null);
   const navigate = useNavigate();
+  const [classificationLevel, setClassificationLevel] = useState(0);
   return <Frame title="Register a PDF"><p>Select a PDF up to 20 MiB. The processor handles encryption and share registration after submission.</p>
     <details><summary>Which PDFs work best?</summary>
       <p>Use a clean export without annotations. Leave clear space for the forensic markings. We check for marking space before registration. Dense layouts and full-page images may be rejected. Re-export from the source if needed.</p>
     </details>
-    <form ref={form} onSubmit={event => event.preventDefault()}>
+    <form ref={form} onSubmit={event => event.preventDefault()} onChange={event => {
+      if (event.target instanceof HTMLSelectElement && event.target.name === 'classification') {
+        setClassificationLevel(Number(event.target.value));
+      }
+    }}>
       <label>Document title<input name="title" maxLength={200} required /></label>
       <Classification />
+      <aside className="ct-watermark-panel" aria-live="polite">
+        <strong>Applied watermarking &amp; forensic layers ({classifications[classificationLevel] ?? 'Confidential'})</strong>
+        <ul>
+          <li><strong>1. Visible PDF mark (CT1 + label):</strong> 3 per-page session tokens stamped into clean margins (<code>CT1:… | {classifications[classificationLevel] ?? 'Confidential'} | Session …</code> on marked downloads).</li>
+          <li><strong>2. Invisible ML watermark (RF-VIEW):</strong> DCT frequency-domain watermark embedded inside protected PNG viewer pages on <code>HIGH_SECURITY</code> policies when pinned.</li>
+          <li><strong>3. Metadata mark (XMP):</strong> Embeds session commitment inside <code>urn:ciphertrace:fingerprint:1</code> PDF XML metadata and strips source metadata fields.</li>
+          <li><strong>4. Besu ledger commitment:</strong> Gate 1 authorization and Gate 2 output/receipt/fingerprint hashes are anchored before delivery.</li>
+        </ul>
+        <small>Forensic watermarking is enforced automatically at delivery time and cannot be disabled per upload.</small>
+      </aside>
       <label>Select PDF<input name="pdf" type="file" accept="application/pdf,.pdf" required /></label>
       <SignedAction label="Sign and upload" progress="Signing and uploading…" review={async (keyId, signal) => {
         const data = editorData(form.current);

@@ -1,4 +1,5 @@
 import { ProfilePage, HelpPage } from "../features/workspace/AccountPages";
+import { AuditLogsPage } from "../features/workspace/AuditLogsPage";
 import { Dashboard } from "../features/workspace/Dashboard";
 import { InvitationSetup } from '../auth/InvitationSetup';
 import { useMemo } from 'react';
@@ -19,12 +20,14 @@ export function AppRoutes() {
   return <Routes>
     <Route path="/" element={<ManifestoPage />} />
     <Route path="/login" element={<LoginPage gateway={gateway} />} />
+    <Route path="/activate/administrator" element={<InvitationSetup key="admin" administrator />} />
     <Route path="/invite/verify" element={<InvitationSetup />} />
     <Route path="/invite" element={<InvitationPage gateway={gateway && { begin: gateway.begin, verify: gateway.enrol }} />} />
     <Route path="/app" element={<Navigate replace to="/workspace" />} />
     <Route element={<SessionBoundary />}>
       <Route path="/workspace" element={<WorkspacePage />} />
       <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/audit-logs" element={<AuditLogsPage />} />
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/help" element={<HelpPage />} />
       <Route path="/owner/upload" element={<RoleScreen role="owner"><UploadPage /></RoleScreen>} />
