@@ -20,6 +20,19 @@
 .workspace .ct-audit-item {padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--sidebar);list-style:none}
 .workspace .ct-audit-item p {margin:8px 0}
 .workspace .ct-audit-item dl {margin:6px 0}
+.workspace .ct-wm-box {border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--sidebar);display:grid;gap:12px}
+.workspace .ct-wm-head {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.workspace .ct-wm-head small {display:block;color:var(--muted);margin-top:2px}
+.workspace .ct-wm-preset {min-height:2.2rem;padding:.35rem .75rem;border-radius:999px;font-size:.86rem;cursor:pointer}
+.workspace .ct-wm-preset[aria-pressed="true"] {background:var(--gold);color:var(--on-brand);border-color:var(--gold);font-weight:600}
+.workspace .ct-wm-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr));gap:10px}
+.workspace .ct-wm-card {text-align:left;display:grid;gap:6px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--canvas);width:100%;cursor:pointer;align-content:start}
+.workspace .ct-wm-card[aria-pressed="true"] {border-color:var(--gold);background:linear-gradient(155deg,#d9bc8314,var(--canvas))}
+.workspace .ct-wm-card small {color:var(--muted);font-weight:400;line-height:1.35}
+.workspace .ct-wm-card-top {display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
+.workspace .ct-wm-locked {cursor:default;opacity:.92}
+.workspace .ct-wm-note {margin:0;color:var(--gold);font-size:.88rem}
+.workspace .ct-wm-doc {margin-top:0;display:grid;gap:10px}
 @media(max-width:540px) {
   .workspace .account-fields {grid-template-columns:minmax(0,1fr);gap:8px}
   .workspace .timeline td:first-of-type {width:40%}
