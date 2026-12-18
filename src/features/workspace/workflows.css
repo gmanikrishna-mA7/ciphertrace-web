@@ -28,3 +28,9 @@
 .ct-shell .ct-review { display: grid; gap: .75rem; min-width: 0; margin-block: .5rem 0; }
 .ct-shell .ct-review h2, .ct-shell .ct-review pre { margin: 0; }
 .ct-shell .ct-review pre { max-width: 100%; line-height: 1.45; }
+.ct-shell .ct-credential {
+  color: #ece8df; background: #181b20; border: 1px solid #737982;
+  border-radius: .5rem; width: min(32rem, 90vw); padding: 1.5rem; overflow-wrap: anywhere;
+}
+.ct-credential::backdrop { background: rgb(0 0 0 / 72%); }
+.ct-credential pre { color: #d5bb90; }

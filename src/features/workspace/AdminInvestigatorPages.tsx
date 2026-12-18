@@ -1,3 +1,4 @@
+import { InvitationCenter } from './InvitationCenter';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { date, choice, digest, get, invalid, list, number, post, record, roles, string, uuid } from '../../api/workflows';
@@ -13,7 +14,10 @@ export function AdminPage() {
   const base = '/organizations/' + membership.organization_id;
   const action = useAction();
   const [created, setCreated] = useState<ReturnType<typeof invitation>>();
+  const [selected,select] = useState<string>();
+  if (selected) return <InvitationCenter key={selected} selected={selected} select={select}/>;
   return <Frame title="Organisation invitations">
+    <button onClick={()=>select('inbox')} disabled={action.busy}>Operator inbox</button>
     <div className="work-grid"><div>
     <p>{membership.organization_name} · Send the ID to your identity operator for independent verification. No email or code is sent automatically.</p>
     <form onSubmit={event => {
@@ -31,6 +35,7 @@ export function AdminPage() {
 
         signal.throwIfAborted();
         setCreated(invitation({...result,email:String(data.get('email')).trim(),role:data.get('role'),clearance:Number(data.get('clearance'))}));
+        if (result.center_enabled === true) { setCreated(undefined); select(string(result.invitation_id,uuid)); }
         form.reset();
       });
     }}>
@@ -43,11 +48,11 @@ export function AdminPage() {
       <button disabled={action.busy}>{action.busy ? 'Submitting…' : 'Request invitation'}</button>
     </form>
     {action.error && <p role="alert">{action.error} Refresh invitation status before retrying an uncertain submission.</p>}
-    {created && <InvitationProgress key={created.id} base={base} item={created}/>}
+    {created && <InvitationProgress select={select} key={created.id} base={base} item={created}/>}
     </div><div><section><h2>Invitations from this membership</h2>
     <Paged key={created?.id} path={base + '/invitations'} decode={invitation}
       include={item => item.id !== created?.id} empty={created ? 'No other invitations on this page.' : 'No invitations from this membership.'}
-      render={item => <li key={item.id+item.status}><InvitationProgress base={base} item={item}/></li>}/>
+      render={item => <li key={item.id+item.status}><InvitationProgress select={select} base={base} item={item}/></li>}/>
     </section>
     </div></div>
     <p>Organisation provisioning, membership changes and device approval are handled by authorised operators.</p>
@@ -74,7 +79,7 @@ function invitation(value: unknown) {
     expires: item.expires_at == null ? '' : date(item.expires_at) };
 }
 
-function InvitationProgress({base,item}: {base: string; item: ReturnType<typeof invitation>}) {
+function InvitationProgress({base,item,select}: {select:(id:string)=>void; base: string; item: ReturnType<typeof invitation>}) {
   const action = useAction();
   const [latest,setLatest] = useState<typeof item>();
   const [details,setDetails] = useState('');
@@ -96,6 +101,7 @@ function InvitationProgress({base,item}: {base: string; item: ReturnType<typeof 
     <p role="status"><span>{status}</span> · {progress[status]}</p>
     {details && <p>{details}</p>}
     <div className="ct-actions">
+      <button disabled={action.busy} onClick={()=>select(id)}>Manage invitation</button>
       <button disabled={action.busy} onClick={()=>copy(id)}>Copy invitation ID</button>
       {!closed && <button disabled={action.busy} onClick={()=>copy(location.origin+'/invite/verify#'+id)}>Copy invitation link</button>}
       {!closed && <button disabled={action.busy} onClick={()=>copy('Invitation '+id+' — '+progress[status])}>Copy operator request</button>}
