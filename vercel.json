@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "destination": "https://sold-robert-husband-distributor.trycloudflare.com/api/v1/:path*"
+      "destination": "https://enclosed-ridge-basename-burst.trycloudflare.com/api/v1/:path*"
     },
     {
       "source": "/login",
