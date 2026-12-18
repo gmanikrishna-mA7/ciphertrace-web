@@ -32,6 +32,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/audit-logs",
+      "destination": "/index.html"
+    },
+    {
       "source": "/profile",
       "destination": "/index.html"
     },
