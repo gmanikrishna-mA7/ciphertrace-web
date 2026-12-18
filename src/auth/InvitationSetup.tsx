@@ -27,7 +27,7 @@ function accountId(encoded: string) {
   return string([hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-'), uuid);
 }
 
-export function InvitationSetup() {
+export function InvitationSetup({administrator=false}:{administrator?:boolean}) {
   const form = usePrivateForm();
   const prefill = useLocation().hash.slice(1);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -37,7 +37,9 @@ export function InvitationSetup() {
   const account = useRef('');
   const uncertain = useRef(false);
   const action = useAction();
-  const [title,help,button] = steps[step];
+  const [title,help,button] = administrator && step===0
+    ? ['Administrator activation','Enter the Activation ID from your operator or open their link to fill it in. Enter the separate 43-character activation code. Complete setup before the expiry your operator gave you, within 30 minutes. Keep this tab open.','Verify activation code']
+    : steps[step];
   const secure = location.protocol === 'https:' && window.isSecureContext;
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
@@ -53,7 +55,7 @@ export function InvitationSetup() {
       const headers = new Headers();
       if (path !== 'session') headers.set('X-CSRF-Token',string(csrf.current,encoded32));
       if (body) headers.set('Content-Type','application/json');
-      const response = await createApiClient(() => headers)('/onboarding/' + path, {
+      const response = await createApiClient(() => headers)((administrator ? '/first-admin/' : '/onboarding/') + path, {
         method: body ? 'POST' : 'GET', signal, headers, body: body ? canonical(body) : undefined,
       });
       const result = record(await response.json());
@@ -86,7 +88,7 @@ export function InvitationSetup() {
     if (step === 0) {
       const res = await send('session',{invitation_id:string(data.get('invitation'),uuid),
         ceremony_credential:string(data.get('code'),encoded32)});
-      if (res.status !== 'IDENTITY_VERIFIED') invalid();
+      if (res.status !== (administrator ? 'REDEEMED' : 'IDENTITY_VERIFIED')) invalid();
       csrf.current = string(res.csrf_token,encoded32);
     } else if (step === 1) {
       await confirm('redeem',{redemption_credential:string(data.get('code'),encoded32)},'REDEEMED','REDEEMED');
@@ -119,10 +121,10 @@ export function InvitationSetup() {
       csrf.current = '';
     }
     form.current?.querySelectorAll<HTMLInputElement>('input[type=password]').forEach(input => { input.value = ''; });
-    setStep(step + 1);
+    setStep(administrator && step===0 ? 2 : step + 1);
   }
 
-  return <AuthLayout headline={<>Join your<br/><em>organisation.</em></>} description="Complete setup with the codes issued by your organisation.">
+  return <AuthLayout headline={administrator ? <>Activate your<br/><em>account.</em></> : <>Join your<br/><em>organisation.</em></>} description={administrator ? "Only for an independently approved first Administrator." : "Complete setup with the codes issued by your organisation."}>
     <form ref={form} className="sv-form" autoComplete="off" onSubmit={e=>{
       e.preventDefault();
       if (!secure || step === 5 || action.busy) return;
@@ -144,6 +146,7 @@ export function InvitationSetup() {
             if (error.status === 404 || error.status >= 500)
               throw new Error('Setup service unavailable. Keep this tab open and contact your operator if this continues.');
             if ([401,403,410].includes(error.status)) {
+              if (step === 0 && administrator) throw new Error('Activation declined. Check the code and ask your operator about expiry or prior use. After five failures wait five minutes.');
               if (step === 0) throw new Error('Check the invitation ID and identity code. After five failures wait five minutes. Ask your administrator to confirm approval, expiry and prior use.');
               if (step === 1 && error.status === 403) throw new Error('Redemption declined. Check the separate approval code. After five failed attempts wait five minutes.');
               form.current?.querySelectorAll<HTMLInputElement>('input[type=password]').forEach(input => { input.value = ''; });
@@ -159,13 +162,13 @@ export function InvitationSetup() {
         }
       });
     }}>
-      <p className="sv-help" role="status">{step<5 ? 'Step '+(step+1)+' of 5' : 'Setup complete'}</p>
+      <p className="sv-help" role="status">{step<5 ? administrator ? 'Step '+(step || 1)+' of 4' : 'Step '+(step+1)+' of 5' : 'Setup complete'}</p>
       <h2 ref={heading} tabIndex={-1}>{title}</h2><p className="wave-instruction">{help}</p>
       {!secure ? <p role="alert" className="sv-error">Open the configured HTTPS site to continue.</p> :
         step===5 ? <Link to="/login" className="sv-submit">Sign in</Link> : <>
           <fieldset key={step === 0 ? prefill : step} disabled={action.busy}>
-            {step===0 && <><label htmlFor="invite">Invitation ID</label><input id="invite" name="invitation" defaultValue={uuid.test(prefill) ? prefill : ''} required pattern={uuid.source.slice(1,-1)} /></>}
-            {step<2 && <><label htmlFor="code">{step===0?'Identity code':'Redemption code'}</label>
+            {step===0 && <><label htmlFor="invite">{administrator?'Activation ID':'Invitation ID'}</label><input id="invite" name="invitation" defaultValue={uuid.test(prefill) ? prefill : ''} required pattern={uuid.source.slice(1,-1)} /></>}
+            {step<2 && <><label htmlFor="code">{administrator?'Activation code':step===0?'Identity code':'Redemption code'}</label>
               <input type="password" id="code" autoComplete="off" name="code" required/></>}
             {step===2 && <><label htmlFor="password">New password</label>
               <input id="password" name="password" type="password" autoComplete="new-password" aria-describedby="password-policy" required/>
